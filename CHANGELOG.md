@@ -1,3 +1,11 @@
+1.48.0 / 2026-12-10
+==================
+
+New Functionality and Features
+------------------------------
+
+  * Add `permanent` option to `delete_datasource_entries`
+
 1.47.0 / 2026-11-05
 ==================
 
