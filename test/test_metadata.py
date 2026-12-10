@@ -461,6 +461,20 @@ class MetadataTest(CldTestCase):
         self.assert_metadata_field_datasource(result)
         self.assertEqual(len(result["values"]), 3)
 
+    @patch(URLLIB3_REQUEST)
+    @unittest.skipUnless(cloudinary.config().api_secret, "requires api_key/api_secret")
+    def test16_delete_datasource_entries_permanent_param(self, mocker):
+        """Send permanent only when requested"""
+        mocker.return_value = MOCK_RESPONSE
+
+        api.delete_datasource_entries(EXTERNAL_ID_ENUM, [DATASOURCE_ENTRY_EXTERNAL_ID])
+        self.assertEqual(get_json_body(mocker), {"external_ids": [DATASOURCE_ENTRY_EXTERNAL_ID]})
+
+        api.delete_datasource_entries(EXTERNAL_ID_ENUM, [DATASOURCE_ENTRY_EXTERNAL_ID], permanent=True)
+        self.assertTrue(get_uri(mocker).endswith("/metadata_fields/{}/datasource".format(EXTERNAL_ID_ENUM)))
+        self.assertEqual(get_method(mocker), "DELETE")
+        self.assertEqual(get_json_body(mocker), {"external_ids": [DATASOURCE_ENTRY_EXTERNAL_ID], "permanent": True})
+
     @unittest.skipUnless(cloudinary.config().api_secret, "requires api_key/api_secret")
     def test_order_by_asc_by_default_in_a_metadata_field_data_source(self):
         # datasource is set with values in the order v2, v3, v4

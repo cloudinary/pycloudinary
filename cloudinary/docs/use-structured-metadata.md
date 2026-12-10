@@ -99,8 +99,13 @@ cloudinary.api.list_metadata_fields()
 cloudinary.api.metadata_field_by_field_id("sku")
 cloudinary.api.update_metadata_field("sku", {"label": "Product SKU"})
 cloudinary.api.update_metadata_field_datasource("category", [{"external_id": "belts", "value": "Belts"}])
+cloudinary.api.delete_datasource_entries("category", ["belts"])
+cloudinary.api.restore_metadata_field_datasource("category", ["belts"])
 cloudinary.api.delete_metadata_field("sku")
 ```
+
+`delete_datasource_entries` marks values inactive (restorable). `permanent=True` deletes
+them for good, max 20 per call, and returns only the deleted values with `partial` and `count`.
 
 Deleting a field hides it from assets but is not instant across the account; re-creating
 the same `external_id` afterwards fails with `external id <name> already exists` while the
