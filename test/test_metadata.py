@@ -22,6 +22,7 @@ EXTERNAL_ID_ENUM_2 = "metadata_external_id_enum_2_{}".format(UNIQUE_TEST_ID)
 EXTERNAL_ID_SET = "metadata_external_id_set_{}".format(UNIQUE_TEST_ID)
 EXTERNAL_ID_SET_2 = "metadata_external_id_set_2_{}".format(UNIQUE_TEST_ID)
 EXTERNAL_ID_SET_3 = "metadata_external_id_set_3_{}".format(UNIQUE_TEST_ID)
+EXTERNAL_ID_SET_4 = "metadata_external_id_set_4_{}".format(UNIQUE_TEST_ID)
 EXTERNAL_ID_DELETE_2 = "metadata_deletion_2_{}".format(UNIQUE_TEST_ID)
 EXTERNAL_ID_DATE_VALIDATION = "metadata_date_validation_{}".format(UNIQUE_TEST_ID)
 EXTERNAL_ID_DATE_VALIDATION_2 = "metadata_date_validation_2_{}".format(UNIQUE_TEST_ID)
@@ -35,6 +36,7 @@ METADATA_FIELDS = [
     EXTERNAL_ID_SET,
     EXTERNAL_ID_SET_2,
     EXTERNAL_ID_SET_3,
+    EXTERNAL_ID_SET_4,
     EXTERNAL_ID_DELETE_2,
     EXTERNAL_ID_DATE_VALIDATION,
     EXTERNAL_ID_DATE_VALIDATION_2,
@@ -91,6 +93,13 @@ METADATA_FIELDS_TO_CREATE = [
     },
     {
         "external_id": EXTERNAL_ID_SET_3,
+        "type": "set",
+        "datasource": {
+            "values": DATASOURCE_MULTIPLE,
+        },
+    },
+    {
+        "external_id": EXTERNAL_ID_SET_4,
         "type": "set",
         "datasource": {
             "values": DATASOURCE_MULTIPLE,
@@ -460,6 +469,35 @@ class MetadataTest(CldTestCase):
 
         self.assert_metadata_field_datasource(result)
         self.assertEqual(len(result["values"]), 3)
+
+    @patch(URLLIB3_REQUEST)
+    @unittest.skipUnless(cloudinary.config().api_secret, "requires api_key/api_secret")
+    def test16_delete_datasource_entries_permanent_param(self, mocker):
+        """Send permanent only when requested"""
+        mocker.return_value = MOCK_RESPONSE
+
+        api.delete_datasource_entries(EXTERNAL_ID_SET_4, [DATASOURCE_ENTRY_EXTERNAL_ID])
+        self.assertEqual(get_json_body(mocker), {"external_ids": [DATASOURCE_ENTRY_EXTERNAL_ID]})
+
+        api.delete_datasource_entries(EXTERNAL_ID_SET_4, [DATASOURCE_ENTRY_EXTERNAL_ID], permanent=True)
+        self.assertTrue(get_uri(mocker).endswith("/metadata_fields/{}/datasource".format(EXTERNAL_ID_SET_4)))
+        self.assertEqual(get_method(mocker), "DELETE")
+        self.assertEqual(get_json_body(mocker), {"external_ids": [DATASOURCE_ENTRY_EXTERNAL_ID], "permanent": True})
+
+    @unittest.skipUnless(cloudinary.config().api_secret, "requires api_key/api_secret")
+    def test17_permanently_delete_metadata_field_datasource(self):
+        """Permanently delete an entry in a metadata field datasource"""
+        result = api.delete_datasource_entries(EXTERNAL_ID_SET_4, [DATASOURCE_ENTRY_EXTERNAL_ID], permanent=True)
+
+        self.assertTrue(result["partial"])
+        self.assertEqual(result["count"], len(DATASOURCE_MULTIPLE) - 1)
+        self.assertEqual([item["external_id"] for item in result["values"]], [DATASOURCE_ENTRY_EXTERNAL_ID])
+
+        result = api.restore_metadata_field_datasource(EXTERNAL_ID_SET_4, [DATASOURCE_ENTRY_EXTERNAL_ID])
+        self.assertNotIn(DATASOURCE_ENTRY_EXTERNAL_ID, [item["external_id"] for item in result["values"]])
+
+        result = api.delete_datasource_entries(EXTERNAL_ID_SET_4, [DATASOURCE_ENTRY_EXTERNAL_ID], permanent=True)
+        self.assertTrue(result["partial"])
 
     @unittest.skipUnless(cloudinary.config().api_secret, "requires api_key/api_secret")
     def test_order_by_asc_by_default_in_a_metadata_field_data_source(self):

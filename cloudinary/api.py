@@ -1664,7 +1664,7 @@ def delete_metadata_field(field_external_id, **options):
     return call_metadata_api("delete", uri, {}, **options)
 
 
-def delete_datasource_entries(field_external_id, entries_external_id, **options):
+def delete_datasource_entries(field_external_id, entries_external_id, permanent=False, **options):
     """
     Deletes entries in a metadata field datasource.
 
@@ -1674,12 +1674,16 @@ def delete_datasource_entries(field_external_id, entries_external_id, **options)
     :type field_external_id: str
     :param entries_external_id: The IDs of the entries to delete from the datasource.
     :type entries_external_id: list[str]
+    :param permanent: Delete for good instead of marking inactive (max 20 entries).
+    :type permanent: bool
     :param options: Additional optional parameters (none currently recognized).
-    :return: A response indicating the success or failure of the deletion.
+    :return: The datasource values.
     :rtype: Response
     """
     uri = [field_external_id, "datasource"]
     params = {"external_ids": entries_external_id}
+    if permanent:
+        params["permanent"] = True
     return call_metadata_api("delete", uri, params, **options)
 
 
