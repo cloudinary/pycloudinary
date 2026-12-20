@@ -44,6 +44,11 @@ def main() -> None:
                                   {"external_id": "shoes", "value": "Shoes"}]},
     })
 
+    matches = cloudinary.api.search_metadata_field_datasource("bag")
+    print("\nDatasource values matching 'bag':")
+    for match in matches["data"]:
+        print(f"  {match['field_id']}: {match['id']} -> {match['value']}")
+
     result = cloudinary.uploader.upload(
         SAMPLE_IMAGE,
         public_id="examples/metadata-sample",

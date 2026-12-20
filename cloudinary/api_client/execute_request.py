@@ -100,4 +100,7 @@ def execute_request(http_connector, method, params, headers, auth, api_url, **op
         exception_class = EXCEPTION_CODES.get(response.status) or Error
         raise exception_class("Error {0} - {1}".format(response.status, result["error"]["message"]))
 
+    if isinstance(result, list):
+        result = {"data": result}
+
     return Response(result, response)

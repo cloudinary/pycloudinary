@@ -27,6 +27,7 @@ EXTERNAL_ID_DATE_VALIDATION = "metadata_date_validation_{}".format(UNIQUE_TEST_I
 EXTERNAL_ID_DATE_VALIDATION_2 = "metadata_date_validation_2_{}".format(UNIQUE_TEST_ID)
 EXTERNAL_ID_INT_VALIDATION = "metadata_int_validation_{}".format(UNIQUE_TEST_ID)
 EXTERNAL_ID_INT_VALIDATION_2 = "metadata_int_validation_2_{}".format(UNIQUE_TEST_ID)
+EXTERNAL_ID_ENUM_SEARCH = "metadata_external_id_enum_search_{}".format(UNIQUE_TEST_ID)
 
 METADATA_FIELDS = [
     EXTERNAL_ID_GENERAL,
@@ -40,6 +41,7 @@ METADATA_FIELDS = [
     EXTERNAL_ID_DATE_VALIDATION_2,
     EXTERNAL_ID_INT_VALIDATION,
     EXTERNAL_ID_INT_VALIDATION_2,
+    EXTERNAL_ID_ENUM_SEARCH,
 ]
 
 # External IDs for metadata fields that will be accessed through a mock (and should not be deleted or created)
@@ -67,6 +69,17 @@ DATASOURCE_MULTIPLE = [
     },
     {
         "value": "v4",
+    },
+]
+DATASOURCE_SEARCH_TERM = "search_{}".format(UNIQUE_TEST_ID)
+DATASOURCE_SEARCH = [
+    {
+        "value": "{}_first".format(DATASOURCE_SEARCH_TERM),
+        "external_id": "metadata_datasource_search_first_{}".format(UNIQUE_TEST_ID),
+    },
+    {
+        "value": "{}_second".format(DATASOURCE_SEARCH_TERM),
+        "external_id": "metadata_datasource_search_second_{}".format(UNIQUE_TEST_ID),
     },
 ]
 
@@ -99,6 +112,13 @@ METADATA_FIELDS_TO_CREATE = [
     {
         "external_id": EXTERNAL_ID_DELETE_2,
         "type": "integer",
+    },
+    {
+        "external_id": EXTERNAL_ID_ENUM_SEARCH,
+        "type": "enum",
+        "datasource": {
+            "values": DATASOURCE_SEARCH,
+        },
     },
 ]
 
@@ -474,6 +494,86 @@ class MetadataTest(CldTestCase):
         self.assertTrue(get_uri(mocker).endswith("/metadata_fields/{}/datasource".format(EXTERNAL_ID_ENUM)))
         self.assertEqual(get_method(mocker), "DELETE")
         self.assertEqual(get_json_body(mocker), {"external_ids": [DATASOURCE_ENTRY_EXTERNAL_ID], "permanent": True})
+
+    @unittest.skipUnless(cloudinary.config().api_secret, "requires api_key/api_secret")
+    def test17_search_metadata_field_datasource(self):
+        """Search datasource values across all metadata fields"""
+        result = api.search_metadata_field_datasource(DATASOURCE_SEARCH_TERM.upper())
+
+        self.assertIsNotNone(result.request_id)
+        self.assertGreater(result.rate_limit_allowed, 0)
+        self.assertEqual(
+            sorted(result["data"], key=lambda entry: entry["id"]),
+            [
+                {"field_id": EXTERNAL_ID_ENUM_SEARCH, "id": entry["external_id"], "value": entry["value"]}
+                for entry in DATASOURCE_SEARCH
+            ])
+
+        result = api.search_metadata_field_datasource(DATASOURCE_SEARCH_TERM, max_results=1)
+
+        self.assertEqual(len(result["data"]), 1)
+
+        result = api.search_metadata_field_datasource("{}_no_match".format(DATASOURCE_SEARCH_TERM))
+
+        self.assertEqual(result, {"data": []})
+
+    @unittest.skipUnless(cloudinary.config().api_secret, "requires api_key/api_secret")
+    def test18_search_metadata_field_datasource_values(self):
+        """Search datasource values of a single metadata field"""
+        result = api.search_metadata_field_datasource_values(EXTERNAL_ID_ENUM_SEARCH)
+
+        self.assert_metadata_field_datasource(result)
+        self.assertEqual(result["values"], DATASOURCE_SEARCH)
+
+        result = api.search_metadata_field_datasource_values(EXTERNAL_ID_ENUM_SEARCH, term="_SECOND")
+
+        self.assertEqual(result["values"], [DATASOURCE_SEARCH[1]])
+
+        result = api.search_metadata_field_datasource_values(EXTERNAL_ID_ENUM_SEARCH, max_results=1)
+
+        self.assertEqual(len(result["values"]), 1)
+
+        result = api.search_metadata_field_datasource_values(
+            EXTERNAL_ID_ENUM_SEARCH, term="_second", exact_match=True)
+
+        self.assertEqual(result["values"], [])
+
+        result = api.search_metadata_field_datasource_values(
+            EXTERNAL_ID_ENUM_SEARCH, term=DATASOURCE_SEARCH[1]["value"], exact_match=True)
+
+        self.assertEqual(result["values"], [DATASOURCE_SEARCH[1]])
+
+    @patch(URLLIB3_REQUEST)
+    @unittest.skipUnless(cloudinary.config().api_secret, "requires api_key/api_secret")
+    def test19_search_metadata_field_datasource_params(self, mocker):
+        """Send only the search parameters that were passed"""
+        mocker.return_value = api_response_mock('[{"field_id": "color", "id": "red", "value": "Red"}]')
+
+        result = api.search_metadata_field_datasource("red")
+
+        self.assertTrue(get_uri(mocker).endswith("/metadata_fields/datasource/search"))
+        self.assertEqual(get_method(mocker), "POST")
+        self.assertEqual(get_json_body(mocker), {"term": "red"})
+        self.assertEqual(result, {"data": [{"field_id": "color", "id": "red", "value": "Red"}]})
+
+        api.search_metadata_field_datasource("red", max_results=10)
+
+        self.assertEqual(get_json_body(mocker), {"term": "red", "max_results": 10})
+
+        mocker.return_value = api_response_mock('{"values": [{"external_id": "red", "value": "Red"}]}')
+
+        api.search_metadata_field_datasource_values(EXTERNAL_ID_ENUM)
+
+        self.assertTrue(get_uri(mocker).endswith("/metadata_fields/{}/datasource/search".format(EXTERNAL_ID_ENUM)))
+        self.assertEqual(get_method(mocker), "POST")
+        self.assertEqual(get_json_body(mocker), {})
+
+        api.search_metadata_field_datasource_values(
+            EXTERNAL_ID_ENUM, term="red", max_results=10, exact_match=False, payload={"color": "red"})
+
+        self.assertEqual(
+            get_json_body(mocker),
+            {"term": "red", "max_results": 10, "exact_match": False, "payload": {"color": "red"}})
 
     @unittest.skipUnless(cloudinary.config().api_secret, "requires api_key/api_secret")
     def test_order_by_asc_by_default_in_a_metadata_field_data_source(self):
