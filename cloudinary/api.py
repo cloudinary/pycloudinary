@@ -1752,7 +1752,7 @@ def reorder_metadata_field_datasource(field_external_id, order_by, direction=Non
     return call_metadata_api('post', uri, params, **options)
 
 
-def search_metadata_field_datasource(term, max_results=None, **options):
+def search_all_metadata_field_datasources(term, **options):
     """
     Searches for datasource values across all metadata fields.
 
@@ -1760,21 +1760,17 @@ def search_metadata_field_datasource(term, max_results=None, **options):
 
     :param term: The term to search for. Can be any part of the value.
     :type term: str
-    :param max_results: The maximum number of datasource entries to return.
-    :type max_results: int, optional
-    :param options: Additional optional parameters (none currently recognized).
+    :param options: Additional options.
+    :keyword int max_results: The maximum number of datasource entries to return.
     :return: The matching entries under "data", each with "field_id", "id" and "value".
     :rtype: Response
     """
     uri = ["datasource", "search"]
-    params = {"term": term}
-    if max_results is not None:
-        params["max_results"] = max_results
+    params = dict(only(options, "max_results"), term=term)
     return call_metadata_api("post", uri, params, **options)
 
 
-def search_metadata_field_datasource_values(field_external_id, term=None, max_results=None, exact_match=None,
-                                            payload=None, **options):
+def search_metadata_field_datasource(field_external_id, term=None, **options):
     """
     Searches the datasource values of a single metadata field.
 
@@ -1782,26 +1778,17 @@ def search_metadata_field_datasource_values(field_external_id, term=None, max_re
     :type field_external_id: str
     :param term: The term to search for. Can be any part of the value.
     :type term: str, optional
-    :param max_results: The maximum number of datasource entries to return.
-    :type max_results: int, optional
-    :param exact_match: Whether to match the whole value instead of a part of it.
-    :type exact_match: bool, optional
-    :param payload: Metadata values of an asset, used to apply the field's metadata rules to the result.
-    :type payload: dict, optional
-    :param options: Additional optional parameters (none currently recognized).
+    :param options: Additional options.
+    :keyword int max_results: The maximum number of datasource entries to return.
+    :keyword bool exact_match: Whether to match the whole value instead of a part of it.
+    :keyword dict payload: Metadata values of an asset, used to apply the field's metadata rules to the result.
     :return: The matching datasource values.
     :rtype: Response
     """
     uri = [field_external_id, "datasource", "search"]
-    params = {}
+    params = only(options, "max_results", "exact_match", "payload")
     if term is not None:
         params["term"] = term
-    if max_results is not None:
-        params["max_results"] = max_results
-    if exact_match is not None:
-        params["exact_match"] = exact_match
-    if payload is not None:
-        params["payload"] = payload
     return call_metadata_api("post", uri, params, **options)
 
 

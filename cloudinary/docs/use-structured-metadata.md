@@ -111,11 +111,11 @@ them for good, max 20 per call, and returns only the deleted values with `partia
 
 ```python
 # Across all fields: {"data": [{"field_id", "id", "value"}]}
-cloudinary.api.search_metadata_field_datasource("bag", max_results=10)
+cloudinary.api.search_all_metadata_field_datasources("bag", max_results=10)
 
 # In one field: {"values": [{"external_id", "value"}]}
-cloudinary.api.search_metadata_field_datasource_values("category", term="bag")
-cloudinary.api.search_metadata_field_datasource_values("category", term="Bags", exact_match=True)
+cloudinary.api.search_metadata_field_datasource("category", "bag")
+cloudinary.api.search_metadata_field_datasource("category", "Bags", exact_match=True)
 ```
 
 Both match any part of the value, case-insensitively, and return active values only.

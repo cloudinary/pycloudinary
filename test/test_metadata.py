@@ -496,9 +496,9 @@ class MetadataTest(CldTestCase):
         self.assertEqual(get_json_body(mocker), {"external_ids": [DATASOURCE_ENTRY_EXTERNAL_ID], "permanent": True})
 
     @unittest.skipUnless(cloudinary.config().api_secret, "requires api_key/api_secret")
-    def test17_search_metadata_field_datasource(self):
+    def test17_search_all_metadata_field_datasources(self):
         """Search datasource values across all metadata fields"""
-        result = api.search_metadata_field_datasource(DATASOURCE_SEARCH_TERM.upper())
+        result = api.search_all_metadata_field_datasources(DATASOURCE_SEARCH_TERM.upper())
 
         self.assertIsNotNone(result.request_id)
         self.assertGreater(result.rate_limit_allowed, 0)
@@ -509,36 +509,36 @@ class MetadataTest(CldTestCase):
                 for entry in DATASOURCE_SEARCH
             ])
 
-        result = api.search_metadata_field_datasource(DATASOURCE_SEARCH_TERM, max_results=1)
+        result = api.search_all_metadata_field_datasources(DATASOURCE_SEARCH_TERM, max_results=1)
 
         self.assertEqual(len(result["data"]), 1)
 
-        result = api.search_metadata_field_datasource("{}_no_match".format(DATASOURCE_SEARCH_TERM))
+        result = api.search_all_metadata_field_datasources("{}_no_match".format(DATASOURCE_SEARCH_TERM))
 
         self.assertEqual(result, {"data": []})
 
     @unittest.skipUnless(cloudinary.config().api_secret, "requires api_key/api_secret")
-    def test18_search_metadata_field_datasource_values(self):
+    def test18_search_metadata_field_datasource(self):
         """Search datasource values of a single metadata field"""
-        result = api.search_metadata_field_datasource_values(EXTERNAL_ID_ENUM_SEARCH)
+        result = api.search_metadata_field_datasource(EXTERNAL_ID_ENUM_SEARCH)
 
         self.assert_metadata_field_datasource(result)
         self.assertEqual(result["values"], DATASOURCE_SEARCH)
 
-        result = api.search_metadata_field_datasource_values(EXTERNAL_ID_ENUM_SEARCH, term="_SECOND")
+        result = api.search_metadata_field_datasource(EXTERNAL_ID_ENUM_SEARCH, "_SECOND")
 
         self.assertEqual(result["values"], [DATASOURCE_SEARCH[1]])
 
-        result = api.search_metadata_field_datasource_values(EXTERNAL_ID_ENUM_SEARCH, max_results=1)
+        result = api.search_metadata_field_datasource(EXTERNAL_ID_ENUM_SEARCH, max_results=1)
 
         self.assertEqual(len(result["values"]), 1)
 
-        result = api.search_metadata_field_datasource_values(
+        result = api.search_metadata_field_datasource(
             EXTERNAL_ID_ENUM_SEARCH, term="_second", exact_match=True)
 
         self.assertEqual(result["values"], [])
 
-        result = api.search_metadata_field_datasource_values(
+        result = api.search_metadata_field_datasource(
             EXTERNAL_ID_ENUM_SEARCH, term=DATASOURCE_SEARCH[1]["value"], exact_match=True)
 
         self.assertEqual(result["values"], [DATASOURCE_SEARCH[1]])
@@ -549,26 +549,26 @@ class MetadataTest(CldTestCase):
         """Send only the search parameters that were passed"""
         mocker.return_value = api_response_mock('[{"field_id": "color", "id": "red", "value": "Red"}]')
 
-        result = api.search_metadata_field_datasource("red")
+        result = api.search_all_metadata_field_datasources("red")
 
         self.assertTrue(get_uri(mocker).endswith("/metadata_fields/datasource/search"))
         self.assertEqual(get_method(mocker), "POST")
         self.assertEqual(get_json_body(mocker), {"term": "red"})
         self.assertEqual(result, {"data": [{"field_id": "color", "id": "red", "value": "Red"}]})
 
-        api.search_metadata_field_datasource("red", max_results=10)
+        api.search_all_metadata_field_datasources("red", max_results=10)
 
         self.assertEqual(get_json_body(mocker), {"term": "red", "max_results": 10})
 
         mocker.return_value = api_response_mock('{"values": [{"external_id": "red", "value": "Red"}]}')
 
-        api.search_metadata_field_datasource_values(EXTERNAL_ID_ENUM)
+        api.search_metadata_field_datasource(EXTERNAL_ID_ENUM)
 
         self.assertTrue(get_uri(mocker).endswith("/metadata_fields/{}/datasource/search".format(EXTERNAL_ID_ENUM)))
         self.assertEqual(get_method(mocker), "POST")
         self.assertEqual(get_json_body(mocker), {})
 
-        api.search_metadata_field_datasource_values(
+        api.search_metadata_field_datasource(
             EXTERNAL_ID_ENUM, term="red", max_results=10, exact_match=False, payload={"color": "red"})
 
         self.assertEqual(
