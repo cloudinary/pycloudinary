@@ -1,3 +1,11 @@
+1.49.0 / 2026-12-21
+==================
+
+New Functionality and Features
+------------------------------
+
+  * Add metadata field datasource search
+
 1.48.0 / 2026-12-10
 ==================
 
