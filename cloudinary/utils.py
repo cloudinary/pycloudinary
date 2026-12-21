@@ -572,7 +572,7 @@ def process_radius(param):
     if isinstance(param, (list, tuple)):
         if not 1 <= len(param) <= 4:
             raise ValueError("Invalid radius param")
-        return ':'.join(normalize_expression(t) for t in param)
+        return ':'.join(normalize_expression(str(t) if isinstance(t, Number) else t) for t in param)
 
     return normalize_expression(str(param))
 
