@@ -1,4 +1,5 @@
 from datetime import datetime, timedelta
+import json
 import time
 import unittest
 from collections import OrderedDict
@@ -13,7 +14,8 @@ from cloudinary.utils import fq_public_id
 from test.helper_test import SUFFIX, TEST_IMAGE, get_uri, get_headers, get_params, get_list_param, get_param, \
     TEST_DOC, get_method, UNIQUE_TAG, api_response_mock, ignore_exception, cleanup_test_resources_by_tag, \
     cleanup_test_transformation, cleanup_test_resources, UNIQUE_TEST_FOLDER, EVAL_STR, get_json_body, REMOTE_TEST_IMAGE, \
-    TEST_IMAGE_SIZE, URLLIB3_REQUEST, patch
+    TEST_IMAGE_SIZE, URLLIB3_REQUEST, patch, MOCK_REQUEST_ID
+from cloudinary.api_client.execute_request import Response
 from cloudinary.exceptions import BadRequest, NotFound
 
 MOCK_RESPONSE = api_response_mock()
@@ -158,6 +160,43 @@ class ApiTest(unittest.TestCase):
 
             self.assertIsNotNone(result.request_id)
             self.assertNotIn("request_id", result)
+
+    @patch(URLLIB3_REQUEST)
+    @unittest.skipUnless(cloudinary.config().api_secret, "requires api_key/api_secret")
+    def test_object_response(self, mocker):
+        """ should return an object body as a Response with the rate limits and the request id"""
+        mocker.return_value = MOCK_RESPONSE
+
+        result = api.ping()
+
+        self.assertIs(type(result), Response)
+        self.assertEqual(result, {"foo": "bar"})
+        self.assertEqual(result.rate_limit_allowed, 0)
+        self.assertEqual(result.rate_limit_reset_at[:6], (2017, 4, 1, 22, 0, 0))
+        self.assertEqual(result.rate_limit_remaining, 0)
+        self.assertEqual(result.request_id, MOCK_REQUEST_ID)
+
+    @patch(URLLIB3_REQUEST)
+    @unittest.skipUnless(cloudinary.config().api_secret, "requires api_key/api_secret")
+    def test_list_response(self, mocker):
+        """ should return an array body under the data key of a Response"""
+        bodies = [
+            '[]',
+            '[{"field_id": "color", "id": "red", "value": "Red"}]',
+            '[{"external_id": "red", "value": "Red"}]',
+        ]
+
+        for body in bodies:
+            mocker.return_value = api_response_mock(body)
+
+            result = api.ping()
+
+            self.assertIs(type(result), Response)
+            self.assertEqual(result, {"data": json.loads(body)})
+            self.assertEqual(result.rate_limit_allowed, 0)
+            self.assertEqual(result.rate_limit_reset_at[:6], (2017, 4, 1, 22, 0, 0))
+            self.assertEqual(result.rate_limit_remaining, 0)
+            self.assertEqual(result.request_id, MOCK_REQUEST_ID)
 
     @unittest.skipUnless(cloudinary.config().api_secret, "requires api_key/api_secret")
     def test01_resource_types(self):

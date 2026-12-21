@@ -1752,6 +1752,46 @@ def reorder_metadata_field_datasource(field_external_id, order_by, direction=Non
     return call_metadata_api('post', uri, params, **options)
 
 
+def search_all_metadata_field_datasources(term, **options):
+    """
+    Searches for datasource values across all metadata fields.
+
+    See: https://cloudinary.com/documentation/metadata_api#search_metadata_field_datasource
+
+    :param term: The term to search for. Can be any part of the value.
+    :type term: str
+    :param options: Additional options.
+    :keyword int max_results: The maximum number of datasource entries to return.
+    :return: The matching entries under "data", each with "field_id", "id" and "value".
+    :rtype: Response
+    """
+    uri = ["datasource", "search"]
+    params = dict(only(options, "max_results"), term=term)
+    return call_metadata_api("post", uri, params, **options)
+
+
+def search_metadata_field_datasource(field_external_id, term=None, **options):
+    """
+    Searches the datasource values of a single metadata field.
+
+    :param field_external_id: The ID of the metadata field.
+    :type field_external_id: str
+    :param term: The term to search for. Can be any part of the value.
+    :type term: str, optional
+    :param options: Additional options.
+    :keyword int max_results: The maximum number of datasource entries to return.
+    :keyword bool exact_match: Whether to match the whole value instead of a part of it.
+    :keyword dict payload: Metadata values of an asset, used to apply the field's metadata rules to the result.
+    :return: The matching datasource values.
+    :rtype: Response
+    """
+    uri = [field_external_id, "datasource", "search"]
+    params = only(options, "max_results", "exact_match", "payload")
+    if term is not None:
+        params["term"] = term
+    return call_metadata_api("post", uri, params, **options)
+
+
 def reorder_metadata_fields(order_by, direction=None, **options):
     """
     Reorders metadata fields.
