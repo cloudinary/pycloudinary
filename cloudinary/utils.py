@@ -572,7 +572,7 @@ def process_radius(param):
     if isinstance(param, (list, tuple)):
         if not 1 <= len(param) <= 4:
             raise ValueError("Invalid radius param")
-        return ':'.join(normalize_expression(str(t) if isinstance(t, Number) else t) for t in param)
+        return ':'.join(normalize_expression(t) for t in param)
 
     return normalize_expression(str(param))
 
@@ -1516,12 +1516,12 @@ def process_conditional(conditional):
 def normalize_expression(expression):
     if re.match(r'^!.+!$', str(expression)):  # quoted string
         return expression
-    elif expression:
-        result = str(expression)
-        result = re.sub(replaceRE, translate_if, result)
-        result = re.sub('[ _]+', '_', result)
-        return result
-    return expression
+    if expression is None or expression == "":
+        return expression
+    result = str(expression)
+    result = re.sub(replaceRE, translate_if, result)
+    result = re.sub('[ _]+', '_', result)
+    return result
 
 
 def __join_pair(key, value):

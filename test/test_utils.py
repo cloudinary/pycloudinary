@@ -815,6 +815,8 @@ class TestUtils(unittest.TestCase):
             ('-24', 'fps_-24'),
             ('$v', 'fps_$v'),
             ((24, 29.97), 'fps_24-29.97'),
+            ([0, 30], 'fps_0-30'),
+            ([0.0, 30], 'fps_0.0-30'),
             (['24', '$v'], 'fps_24-$v')
         )
         for value, expected in fps_test_values:
