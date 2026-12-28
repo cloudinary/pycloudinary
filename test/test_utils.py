@@ -174,6 +174,8 @@ class TestUtils(unittest.TestCase):
             ({"radius": "$v", "variables": [("$v", 10)]}, "$v_10,r_$v"),
             ({"radius": "width * 2"}, "r_w_mul_2"),
             ({"radius": [10, 20]}, "r_10:20"),
+            ({"radius": [0, 8, 8, 0]}, "r_0:8:8:0"),
+            ({"radius": (0, 8, 8, 0)}, "r_0:8:8:0"),
             ({"radius": "10:20"}, "r_10:20"),
             ({"radius": "10:$v", "variables": [("$v", 20)]}, "$v_20,r_10:$v"),
             ({"radius": [10, 20, 30]}, "r_10:20:30"),
@@ -813,6 +815,8 @@ class TestUtils(unittest.TestCase):
             ('-24', 'fps_-24'),
             ('$v', 'fps_$v'),
             ((24, 29.97), 'fps_24-29.97'),
+            ([0, 30], 'fps_0-30'),
+            ([0.0, 30], 'fps_0.0-30'),
             (['24', '$v'], 'fps_24-$v')
         )
         for value, expected in fps_test_values:

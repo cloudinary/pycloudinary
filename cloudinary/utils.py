@@ -1516,12 +1516,12 @@ def process_conditional(conditional):
 def normalize_expression(expression):
     if re.match(r'^!.+!$', str(expression)):  # quoted string
         return expression
-    elif expression:
-        result = str(expression)
-        result = re.sub(replaceRE, translate_if, result)
-        result = re.sub('[ _]+', '_', result)
-        return result
-    return expression
+    if expression is None or expression == "":
+        return expression
+    result = str(expression)
+    result = re.sub(replaceRE, translate_if, result)
+    result = re.sub('[ _]+', '_', result)
+    return result
 
 
 def __join_pair(key, value):
