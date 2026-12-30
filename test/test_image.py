@@ -9,6 +9,7 @@ import six
 
 import cloudinary
 from cloudinary import CloudinaryImage
+from cloudinary.exceptions import GeneralError
 from test.helper_test import mock
 
 
@@ -361,6 +362,28 @@ class ImageTest(unittest.TestCase):
 
             expected_log_call_count = len(invalid_srcset_params) + 1  # When `sizes` is True we call log twice
             self.assertEqual(expected_log_call_count, log_mock.warning.call_count)
+
+    def test_srcset_use_cache_fetch_error_fallback(self):
+        """Should log warning and fall back to static breakpoints when fetching breakpoints raises GeneralError"""
+        srcset_params = {
+            "use_cache": True,
+            "min_width": self.min_width,
+            "max_width": self.max_width,
+            "max_images": 4,
+        }
+        expected_tag = self._get_expected_cl_image_tag(self.full_public_id, self.common_transformation_str,
+                                                       srcset_breakpoints=self.breakpoint_list)
+
+        for error_msg in ("fetch failed", ""):
+            with mock.patch('cloudinary.responsive_breakpoints_cache.instance.get', return_value=None), \
+                    mock.patch.object(CloudinaryImage, '_fetch_breakpoints', side_effect=GeneralError(error_msg)), \
+                    mock.patch('cloudinary.logger') as log_mock:
+                tag = CloudinaryImage(self.full_public_id).image(srcset=srcset_params, **self.common_image_options)
+
+                self.assertEqual(expected_tag, tag)
+                log_mock.warning.assert_called_once_with(
+                    "Failed getting responsive breakpoints: {error}".format(error=error_msg)
+                )
 
     def test_custom_attributes(self):
         """ Should consume custom attributes from 'attributes' key"""
