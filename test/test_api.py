@@ -386,9 +386,9 @@ class ApiTest(unittest.TestCase):
     def test_extra_headers(self, mocker):
         """Should support extra headers"""
         mocker.return_value = MOCK_RESPONSE
-        uploader.upload(TEST_IMAGE, extra_headers={'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) '
-                                                                 'AppleWebKit/537.36 (KHTML, like Gecko) '
-                                                                 'Chrome/58.0.3029.110 Safari/537.3'})
+        api.visual_search(image_file=TEST_IMAGE, extra_headers={'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) '
+                                                                              'AppleWebKit/537.36 (KHTML, like Gecko) '
+                                                                              'Chrome/58.0.3029.110 Safari/537.3'})
         headers = get_headers(mocker)
         self.assertEqual(headers.get('User-Agent'), 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) '
                                                     'AppleWebKit/537.36 (KHTML, like Gecko) '

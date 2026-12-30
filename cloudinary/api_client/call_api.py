@@ -99,6 +99,7 @@ def _call_api(method, uri, params=None, body=None, headers=None, extra_headers=N
         options["body"] = body
 
     if extra_headers is not None:
+        headers = dict(headers) if headers is not None else {}
         headers.update(extra_headers)
 
     return execute_request(http_connector=_http,
