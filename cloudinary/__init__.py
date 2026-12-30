@@ -456,7 +456,7 @@ class CloudinaryResource(object):
                 try:
                     breakpoints = self._fetch_breakpoints(srcset_data, **options)
                 except GeneralError as e:
-                    logger.warning("Failed getting responsive breakpoints: {error}".format(error=e.message))
+                    logger.warning("Failed getting responsive breakpoints: {error}".format(error=e))
 
                 if breakpoints:
                     responsive_breakpoints_cache.instance.set(self.public_id, breakpoints, **options)
