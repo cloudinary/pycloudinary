@@ -455,6 +455,17 @@ class ImageTest(unittest.TestCase):
 
         self.assertEqual(exp_tag, tag)
 
+    def test_image_tag_ignores_none_and_empty_attributes(self):
+        """should omit HTML attributes whose value is None or empty string"""
+        self.assertEqual(
+            self.image.image(alt=None, title=""),
+            '<img src="{url}/{id}"/>'.format(**self.common_format))
+        self.assertEqual(
+            self.image.image(attributes={"alt": None, "data-empty": "", "data-ok": "1"}),
+            '<img data-ok="1" src="{url}/{id}"/>'.format(**self.common_format))
+        self.assertEqual(cloudinary.utils.html_attrs({"a": None, "b": ""}), "")
+        self.assertEqual(cloudinary.utils.html_attrs({"a": None, "b": "1", "c": True}, only={"a", "b", "c"}), 'b="1" c')
+
 
 if __name__ == "__main__":
     unittest.main()
