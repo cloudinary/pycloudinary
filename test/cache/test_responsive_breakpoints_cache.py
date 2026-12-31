@@ -1,10 +1,12 @@
 import unittest
 
+import cloudinary
+from cloudinary import uploader
 from cloudinary.cache import responsive_breakpoints_cache
 from cloudinary.cache.adapter.key_value_cache_adapter import KeyValueCacheAdapter
 from cloudinary.cache.storage.file_system_key_value_storage import FileSystemKeyValueStorage
 from test.cache.storage.dummy_cache_storage import DummyCacheStorage
-from test.helper_test import UNIQUE_TEST_ID
+from test.helper_test import UNIQUE_TEST_ID, patch
 
 
 class ResponsiveBreakpointsCacheTest(unittest.TestCase):
@@ -65,5 +67,103 @@ class ResponsiveBreakpointsCacheTest(unittest.TestCase):
             self.cache.delete(self.public_id)
 
         self.assertEqual(self.breakpoints, res)
+
+    def tearDown(self):
+        cloudinary.reset_config()
+
+    @patch("cloudinary.uploader.call_api")
+    def test_upload_use_cache_false_does_not_write_cache(self, mock_call_api):
+        mock_call_api.return_value = {
+            "public_id": self.public_id,
+            "type": "upload",
+            "resource_type": "image",
+            "responsive_breakpoints": [
+                {
+                    "transformation": "c_scale,w_200",
+                    "breakpoints": [
+                        {"width": 200, "url": "https://res.cloudinary.com/demo/image/upload/c_scale,w_200/sample.png"},
+                        {"width": 100, "url": "https://res.cloudinary.com/demo/image/upload/c_scale,w_100/sample.png"},
+                    ],
+                }
+            ],
+        }
+
+        cloudinary.config(use_cache=False)
+        uploader.upload("file", use_cache=False)
+        self.assertIsNone(
+            self.cache.get(self.public_id, raw_transformation="c_scale,w_200", format="png")
+        )
+
+        cloudinary.config(use_cache=True)
+        uploader.upload("file", use_cache=False)
+        self.assertIsNone(
+            self.cache.get(self.public_id, raw_transformation="c_scale,w_200", format="png")
+        )
+
+    @patch("cloudinary.uploader.call_api")
+    def test_explicit_use_cache_false_does_not_write_cache(self, mock_call_api):
+        mock_call_api.return_value = {
+            "public_id": self.public_id,
+            "type": "upload",
+            "resource_type": "image",
+            "responsive_breakpoints": [
+                {
+                    "transformation": "c_scale,w_200",
+                    "breakpoints": [
+                        {"width": 200, "url": "https://res.cloudinary.com/demo/image/upload/c_scale,w_200/sample.png"},
+                    ],
+                }
+            ],
+        }
+
+        cloudinary.config(use_cache=True)
+        uploader.explicit(self.public_id, use_cache=False)
+        self.assertIsNone(
+            self.cache.get(self.public_id, raw_transformation="c_scale,w_200", format="png")
+        )
+
+    @patch("cloudinary.uploader.call_api")
+    def test_upload_use_cache_none_and_true(self, mock_call_api):
+        mock_call_api.return_value = {
+            "public_id": self.public_id,
+            "type": "upload",
+            "resource_type": "image",
+            "responsive_breakpoints": [
+                {
+                    "transformation": "c_scale,w_200",
+                    "breakpoints": [
+                        {"width": 200, "url": "https://res.cloudinary.com/demo/image/upload/c_scale,w_200/sample.png"},
+                        {"width": 100, "url": "https://res.cloudinary.com/demo/image/upload/c_scale,w_100/sample.png"},
+                    ],
+                }
+            ],
+        }
+
+        cloudinary.config(use_cache=False)
+        uploader.upload("file", use_cache=None)
+        self.assertIsNone(
+            self.cache.get(self.public_id, raw_transformation="c_scale,w_200", format="png")
+        )
+
+        uploader.upload("file", use_cache=True)
+        self.assertEqual(
+            [200, 100],
+            self.cache.get(self.public_id, raw_transformation="c_scale,w_200", format="png"),
+        )
+
+        self.cache.flush_all()
+        cloudinary.config(use_cache=True)
+        uploader.upload("file")
+        self.assertEqual(
+            [200, 100],
+            self.cache.get(self.public_id, raw_transformation="c_scale,w_200", format="png"),
+        )
+
+        self.cache.flush_all()
+        uploader.upload("file", use_cache=None)
+        self.assertEqual(
+            [200, 100],
+            self.cache.get(self.public_id, raw_transformation="c_scale,w_200", format="png"),
+        )
 
 

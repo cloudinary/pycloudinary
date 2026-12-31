@@ -907,7 +907,10 @@ def call_cacheable_api(action, params, http_headers=None, return_error=False, un
     :rtype: dict
     """
     result = call_api(action, params, http_headers, return_error, unsigned, file, timeout, **options)
-    if "use_cache" in options or cloudinary.config().use_cache:
+    use_cache = options.get("use_cache")
+    if use_cache is None:
+        use_cache = cloudinary.config().use_cache
+    if use_cache:
         _save_responsive_breakpoints_to_cache(result)
     return result
 
