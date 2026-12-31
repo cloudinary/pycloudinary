@@ -1533,7 +1533,8 @@ def __join_pair(key, value):
 
 
 def html_attrs(attrs, only=None):
-    return ' '.join(sorted([__join_pair(key, value) for key, value in attrs.items() if only is None or key in only]))
+    pairs = [__join_pair(key, value) for key, value in attrs.items() if only is None or key in only]
+    return ' '.join(sorted(pair for pair in pairs if pair is not None))
 
 
 def __safe_value(v):

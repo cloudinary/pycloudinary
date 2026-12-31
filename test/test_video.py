@@ -255,6 +255,14 @@ class VideoTest(unittest.TestCase):
             self.video.video(poster=expected_url.format('vc_h264/', 'jpg'), **options)
         )
 
+    def test_video_tag_ignores_none_and_empty_attributes(self):
+        """should omit HTML attributes whose value is None or empty string"""
+        expected_url = VIDEO_UPLOAD_PATH + "movie"
+        self.assertEqual(
+            self.video.video(source_types="mp4", attributes={"id": None, "class": "", "controls": True}),
+            '<video controls poster="{expected_url}.jpg" src="{expected_url}.mp4"></video>'
+                .format(expected_url=expected_url))
+
 
 if __name__ == '__main__':
     unittest.main()
