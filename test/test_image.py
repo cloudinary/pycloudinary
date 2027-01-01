@@ -8,7 +8,7 @@ from collections import OrderedDict
 import six
 
 import cloudinary
-from cloudinary import CloudinaryImage
+from cloudinary import CloudinaryImage, CloudinaryResource
 from test.helper_test import mock
 
 
@@ -76,6 +76,26 @@ class ImageTest(unittest.TestCase):
         self.assertFalse(CloudinaryImage("hello", format="png", version="1234", signature="1234").validate())
         self.assertTrue(CloudinaryImage("hello", format="png", version="1234",
                                         signature="2aa73bf69fb50816e5509e32275b8c417dcb880d").validate())
+
+    def test_validate_raw(self):
+        """should include the file extension in the signature of raw resources """
+        signature = "883e3379e56373ec54b131a9a96f527fa6090e87"
+        raw = CloudinaryResource("report", format="docx", version="1234", signature=signature, resource_type="raw")
+        self.assertTrue(raw.validate())
+        self.assertTrue(CloudinaryResource("report.docx", version="1234", signature=signature,
+                                           resource_type="raw").validate())
+        self.assertTrue(CloudinaryResource("backup.tar", format="gz", version="1234", resource_type="raw",
+                                           signature="dd4011d9b70e960d4ed7ca1097fdb8fe93734c7a").validate())
+        self.assertFalse(CloudinaryResource("report", format="docx", version="1234", resource_type="raw",
+                                            signature="ec9fcbafa2fedac3b51b739406b4d772e2ebcfe4").validate())
+
+    def test_get_presigned_raw(self):
+        """should sign raw resources with the file extension """
+        expected = "raw/upload/v1234/report.docx#883e3379e56373ec54b131a9a96f527fa6090e87"
+        self.assertEqual(expected, CloudinaryResource("report", format="docx", version="1234",
+                                                      resource_type="raw").get_presigned())
+        self.assertEqual(expected, CloudinaryResource("report.docx", version="1234",
+                                                      resource_type="raw").get_presigned())
 
     def test_responsive_width(self):
         """should add responsive width transformation"""

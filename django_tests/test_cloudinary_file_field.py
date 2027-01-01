@@ -4,7 +4,9 @@ from test.helper_test import mock
 
 import cloudinary
 from cloudinary import CloudinaryResource
-from cloudinary.forms import CloudinaryFileField
+from cloudinary.forms import CloudinaryFileField, CloudinaryJsFileField
+from cloudinary.models import CloudinaryField
+from cloudinary.utils import api_sign_request
 from django_tests.forms import CloudinaryJsTestFileForm
 from django_tests.helper_test import SUFFIX, TEST_IMAGE, TEST_IMAGE_W, TEST_IMAGE_H
 
@@ -44,6 +46,27 @@ class TestCloudinaryFileField(TestCase):
         self.assertIn("directly_uploaded", rendered_form)
         self.assertIn("c_fill,h_100,w_150", rendered_form)
         self.assertIn("c_limit,h_1000,w_1000", rendered_form)
+
+    def test_js_file_field_signature(self):
+        # (resource type, file name, public ID signed by Cloudinary)
+        assets = [
+            ("image", "sample.jpg", "sample"),
+            ("video", "movie.mp4", "movie"),
+            ("raw", "report.docx", "report.docx"),
+            ("raw", "backup.tar.gz", "backup.tar.gz"),
+        ]
+        field = CloudinaryJsFileField()
+
+        for resource_type, filename, public_id in assets:
+            signature = api_sign_request({"public_id": public_id, "version": "1234"}, cloudinary.config().api_secret,
+                                         cloudinary.config().signature_algorithm, signature_version=1)
+            value = "{}/upload/v1234/{}#{}".format(resource_type, filename, signature)
+
+            self.assertEqual(value, field.clean(value).get_presigned())
+
+            # a resource loaded from the database is rendered with the same signed value
+            db_value = CloudinaryField().get_prep_value(field.clean(value))
+            self.assertEqual(value, CloudinaryField().to_python(db_value).get_presigned())
 
     def tearDown(self):
         pass

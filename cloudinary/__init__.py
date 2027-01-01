@@ -282,7 +282,7 @@ class CloudinaryResource(object):
         return len(self.public_id) if self.public_id is not None else 0
 
     def validate(self):
-        return utils.verify_api_response_signature(self.public_id, self.version, self.signature)
+        return utils.verify_api_response_signature(self.__signed_public_id(), self.version, self.signature)
 
     def get_prep_value(self):
         if None in [self.public_id,
@@ -302,8 +302,14 @@ class CloudinaryResource(object):
         return self.get_prep_value() + '#' + self.get_expected_signature()
 
     def get_expected_signature(self):
-        return utils.api_sign_request({"public_id": self.public_id, "version": self.version}, config().api_secret,
-                                      config().signature_algorithm, signature_version=1)
+        return utils.api_sign_request({"public_id": self.__signed_public_id(), "version": self.version},
+                                      config().api_secret, config().signature_algorithm, signature_version=1)
+
+    def __signed_public_id(self):
+        # The public ID of a raw asset includes the file extension, and so does its signature
+        if self.resource_type == "raw" and self.public_id and self.format:
+            return self.public_id + '.' + self.format
+        return self.public_id
 
     @property
     def url(self):
